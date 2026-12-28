@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from can_frame import (  # noqa: E402
     ByteOrder,
     CanFrame,
+    compute_can_crc15_from_bits,
     compute_frame_crc15,
     decode_physical,
     encode_physical,
@@ -84,6 +85,18 @@ class TestCanFrame(unittest.TestCase):
         crc2 = compute_frame_crc15(f2)
         self.assertTrue(0 <= crc1 <= 0x7FFF)
         self.assertNotEqual(crc1, crc2)
+
+    def test_remote_frame_keeps_its_length(self) -> None:
+        _, frame = CanFrame.from_candump_line("(1.000000) can0 123#R5")
+        self.assertEqual(frame.dlc, 5)
+        self.assertEqual(frame.to_candump_line(), "(1.000000) can0 123#R5")
+        _, empty = CanFrame.from_candump_line("(1.000000) can0 123#R")
+        self.assertNotEqual(compute_frame_crc15(frame), compute_frame_crc15(empty))
+
+    def test_crc15_matches_the_published_check_value(self) -> None:
+        # CRC-15/CAN check value for the ASCII string "123456789" is 0x059E.
+        bits = [(byte >> s) & 1 for byte in b"123456789" for s in range(7, -1, -1)]
+        self.assertEqual(compute_can_crc15_from_bits(bits), 0x059E)
 
 
 if __name__ == "__main__":

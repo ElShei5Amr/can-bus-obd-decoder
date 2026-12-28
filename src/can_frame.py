@@ -34,6 +34,7 @@ class CanFrame:
     is_extended_id: bool = False
     is_remote_frame: bool = False
     timestamp_s: float = 0.0
+    remote_dlc: int = 0  # length a remote frame asks for; it carries no data
 
     def __post_init__(self) -> None:
         if not isinstance(self.data, (bytes, bytearray)):
@@ -52,20 +53,29 @@ class CanFrame:
             raise ValueError(
                 f"arbitration_id 0x{self.arbitration_id:X} exceeds {kind} limit 0x{limit:X}."
             )
+        if not 0 <= self.remote_dlc <= MAX_CAN_DLC:
+            raise ValueError("remote_dlc must be 0..8.")
+        if self.is_remote_frame and raw:
+            raise ValueError("A remote frame carries no data.")
+        if not self.is_remote_frame and self.remote_dlc:
+            raise ValueError("remote_dlc applies to remote frames only.")
         if self.timestamp_s < 0.0:
             raise ValueError("timestamp_s must be non-negative.")
 
     @property
     def dlc(self) -> int:
         """Data Length Code (0..8)."""
-        return len(self.data)
+        return self.remote_dlc if self.is_remote_frame else len(self.data)
 
     def to_candump_line(self, channel: str = "can0") -> str:
         """Format frame as a Linux SocketCAN candump log line."""
         if not channel:
             raise ValueError("channel must be non-empty.")
         id_str = f"{self.arbitration_id:08X}" if self.is_extended_id else f"{self.arbitration_id:03X}"
-        payload_str = "R" if self.is_remote_frame else self.data.hex().upper()
+        if self.is_remote_frame:
+            payload_str = f"R{self.remote_dlc}" if self.remote_dlc else "R"
+        else:
+            payload_str = self.data.hex().upper()
         return f"({self.timestamp_s:.6f}) {channel} {id_str}#{payload_str}"
 
     @classmethod
@@ -90,6 +100,7 @@ class CanFrame:
             is_extended_id=is_ext,
             is_remote_frame=is_rtr,
             timestamp_s=ts,
+            remote_dlc=int(payload_hex[1:] or 0) if is_rtr else 0,
         )
 
 

@@ -1,0 +1,29 @@
+VERSION ""
+
+NS_ :
+
+BS_:
+
+BU_: ECU TCU ABS EPS DASH LOGGER
+
+BO_ 512 ENGINE_STATUS: 8 ECU
+ SG_ EngineRPM : 7|16@0+ (0.25,0) [0|16383.75] "rpm" DASH,TCU
+ SG_ ThrottlePct : 16|8@1+ (0.4,0) [0|100] "%" ECU,TCU,DASH
+ SG_ CoolantTempC : 24|8@1+ (1,-40) [-40|215] "C" DASH
+ SG_ GearState : 32|4@1+ (1,0) [0|15] "" DASH,TCU
+ SG_ TorqueNm : 40|12@1- (0.5,0) [-1024|1023.5] "Nm" TCU,ABS
+
+BO_ 784 STEERING_AND_BRAKE: 8 EPS
+ SG_ SteeringAngleDeg : 0|14@1- (0.1,0) [-819.2|819.1] "deg" ABS,LOGGER
+ SG_ BrakePressureBar : 16|10@1+ (0.25,0) [0|255.75] "bar" ECU,ABS,LOGGER
+ SG_ AbsIntervention : 26|2@1+ (1,0) [0|3] "" DASH,LOGGER
+
+BO_ 2566844672 J1939_THERMAL_MUX: 8 ECU
+ SG_ MuxChannel M : 0|4@1+ (1,0) [0|15] "" LOGGER
+ SG_ OilTempC m0 : 8|8@1+ (1,-40) [-40|215] "C" DASH,LOGGER
+ SG_ OilPressureKpa m0 : 16|12@1+ (0.5,0) [0|2047.5] "kPa" DASH,LOGGER
+ SG_ BoostPressureKpa m1 : 8|12@1+ (0.5,0) [0|2047.5] "kPa" ECU,LOGGER
+ SG_ IntakeAirTempC m1 : 24|8@1+ (1,-40) [-40|215] "C" ECU,LOGGER
+
+VAL_ 512 GearState 0 "NEUTRAL" 1 "FIRST" 2 "SECOND" 3 "THIRD" 4 "FOURTH" 7 "REVERSE" ;
+VAL_ 784 AbsIntervention 0 "INACTIVE" 1 "STANDBY" 2 "ACTIVE" 3 "FAULT" ;
